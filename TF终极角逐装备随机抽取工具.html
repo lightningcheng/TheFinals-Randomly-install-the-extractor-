@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>体型 → 技能 · 武器 · 道具 抽取器</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#60a5fa;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+    body{background:linear-gradient(180deg,#071127 0%, #071827 60%);color:#e6eef8;display:flex;align-items:center;justify-content:center;padding:32px}
+    .wrap{width:100%;max-width:980px}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+
+    .controls{display:flex;gap:10px;align-items:center;margin-top:12px}
+    .btn{background:var(--accent);border:none;color:#07203a;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    select{background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit;padding:8px;border-radius:10px}
+
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:14px;border-radius:10px}
+    .panel h3{margin:0 0 8px 0;font-size:14px}
+    .result{font-size:18px;font-weight:700;letter-spacing:0.4px}
+    .list{margin:8px 0 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+    .chip{background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)}
+
+    footer{margin-top:14px;color:var(--muted);font-size:12px}
+
+    @media (max-width:720px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="card" style="padding:12px 14px;display:flex;align-items:center;gap:12px">
+        <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#0ea5a0,#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:800;color:#04202a">抽</div>
+        <div>
+          <h1>体型 → 技能 · 武器 · 道具 抽取器</h1>
+       
+        </div>
+      </div>
+    </header>
+
+    <section class="card">
+      <div style="display:flex;flex-direction:column">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:8px">
+            <label for="sizeSelect" style="font-weight:600">选择体型：</label>
+            <select id="sizeSelect">
+              <option value="random">随机抽取体型</option>
+              <option value="light">轻型 (Light)</option>
+              <option value="medium">中型 (Medium)</option>
+              <option value="heavy">重型 (Heavy)</option>
+            </select>
+
+            <button class="btn" id="drawSizeBtn">抽取体型</button>
+            <button class="btn ghost" id="drawAllBtn">直接抽全部（体型+技能+装备）</button>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn ghost" id="shuffleBtn">根据体型抽取技能+道具</button>
+            <button class="btn" id="copyBtn">复制结果到剪贴板</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="panel">
+            <h3>已选体型</h3>
+            <div id="selectedSize" class="result">—</div>
+            <p style="margin-top:8px;color:var(--muted);font-size:13px">说明：每个体型有独立的技能、武器和道具池。</p>
+          </div>
+
+          <div class="panel">
+            <h3>已抽取结果</h3>
+            <div style="margin-top:6px">
+              <div style="margin-bottom:8px"><strong>技能：</strong><span id="skillResult">—</span></div>
+              <div style="margin-bottom:8px"><strong>武器：</strong><span id="weaponResult">—</span></div>
+              <div><strong>道具（3 个）：</strong>
+                <ul id="itemsResult" class="list">
+                  <li class="chip">—</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px" class="panel">
+            <h3>池预览（当前体型）</h3>
+            <div style="font-size:13px;color:var(--muted);">技能池</div>
+            <ul id="skillPool" class="list"></ul>
+          </div>
+
+          <div style="flex:1;min-width:220px" class="panel">
+            <h3>武器池</h3>
+            <ul id="weaponPool" class="list"></ul>
+          </div>
+
+          <div style="flex:1;min-width:220px" class="panel">
+            <h3>道具池</h3>
+            <ul id="itemPool" class="list"></ul>
+          </div>
+        </div>
+
+        <footer>
+          哔哩哔哩 罗有光制作 求关注我的频道 <a href="https://space.bilibili.com/1446948884" target="_blank" style="color:var(--accent);text-decoration:none">罗有光  点击直达  </a>
+
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // 为每个体型定义独立的池（可按需修改或扩展）
+    const POOLS = {
+      light: {
+        skills: [
+          '隐身', '钩锁', '闪现'
+        ],
+        weapons: [
+          '长剑', '93R', 'M11', 'ARN-220', '匕首 ', 'LH1','M26','短喷SH1900','大狙','V9S','xp-54','飞刀'
+        ],
+        items: [
+           '烟雾弹', '闪光弹', '毒气手雷', '爆炸手雷', '火焰手雷', '粘胶手雷','传送门','C4','紊乱手雷','重力漩涡','奶枪','声呐手雷','无效化','热穿孔','追踪飞镖','隐身雷',
+        ]
+      },
+      medium: {
+        skills: [
+          '虚化', '炮塔', '奶枪'
+        ],
+        weapons: [
+          'AKM', '杠杆', '龙息喷', '榴弹', '双刀','法玛斯Fams','FCAR','喷子','P90','pike-556','左轮','防爆盾',
+        ],
+        items: [
+          '烟雾弹', '闪光弹', '毒气手雷', '爆炸手雷', '火焰手雷', '粘胶手雷','APS', '破壁闪光', '物质转换器', '除颤器', '爆炸地雷', '毒气地雷', '跳板','接近传感器','绳索','紊乱地雷',
+        ]
+      },
+      heavy: {
+        skills: [
+          '冲撞', '爪钩', '网格盾', '胶枪',
+        ],
+        weapons: [
+          '双枪', '泰坦（大左轮BFR）', '喷火器', '独头喷KS-23', '刘易斯','加特林','M60','重榴MGL32','连喷','shak-50','大锤','长矛',
+        ],
+        items: [
+          '烟雾弹', '闪光弹', '毒气手雷', '爆炸手雷', '火焰手雷', '粘胶手雷','低重力', '铁盾', 'C4', '球盾', '爆炸地雷', '奶球', '接近传感器','火焰地雷','RPG','锁止器',
+        ]
+      }
+    };
+
+    // DOM 元素
+    const sizeSelect = document.getElementById('sizeSelect');
+    const drawSizeBtn = document.getElementById('drawSizeBtn');
+    const drawAllBtn = document.getElementById('drawAllBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const selectedSizeEl = document.getElementById('selectedSize');
+    const skillResult = document.getElementById('skillResult');
+    const weaponResult = document.getElementById('weaponResult');
+    const itemsResult = document.getElementById('itemsResult');
+    const skillPoolEl = document.getElementById('skillPool');
+    const weaponPoolEl = document.getElementById('weaponPool');
+    const itemPoolEl = document.getElementById('itemPool');
+    const copyBtn = document.getElementById('copyBtn');
+
+    let currentSize = null;
+    let currentPick = {skill: null, weapon: null, items: []};
+
+    // 工具：随机从数组取一个
+    function sample(arr){
+      if(!arr || arr.length===0) return null;
+      const i = Math.floor(Math.random()*arr.length);
+      return arr[i];
+    }
+
+    // 工具：随机取 n 个不重复
+    function sampleN(arr,n){
+      const copy = arr.slice();
+      const out = [];
+      n = Math.min(n, copy.length);
+      while(out.length < n){
+        const idx = Math.floor(Math.random()*copy.length);
+        out.push(copy.splice(idx,1)[0]);
+      }
+      return out;
+    }
+
+    function renderPools(sizeKey){
+      const size = POOLS[sizeKey];
+      skillPoolEl.innerHTML = '';
+      weaponPoolEl.innerHTML = '';
+      itemPoolEl.innerHTML = '';
+      if(!size) return;
+      size.skills.forEach(s=>{const li=document.createElement('li');li.className='chip';li.textContent=s;skillPoolEl.appendChild(li)});
+      size.weapons.forEach(w=>{const li=document.createElement('li');li.className='chip';li.textContent=w;weaponPoolEl.appendChild(li)});
+      size.items.forEach(it=>{const li=document.createElement('li');li.className='chip';li.textContent=it;itemPoolEl.appendChild(li)});
+    }
+
+    function pickSize(sizeKey){
+      if(sizeKey === 'random'){
+        const keys = Object.keys(POOLS);
+        sizeKey = sample(keys);
+      }
+      currentSize = sizeKey;
+      selectedSizeEl.textContent = sizeKey ? (sizeKey === 'light' ? '轻型 (Light)' : sizeKey === 'medium' ? '中型 (Medium)' : '重型 (Heavy)') : '—';
+      renderPools(sizeKey);
+      // 清空上一次结果
+      currentPick = {skill: null, weapon: null, items: []};
+      skillResult.textContent = '—';
+      weaponResult.textContent = '—';
+      itemsResult.innerHTML = '<li class="chip">—</li>';
+    }
+
+    function drawFromCurrent(){
+      if(!currentSize){
+        alert('请先抽取或选择体型（点击「抽取体型」或从下拉菜单选择）。');
+        return;
+      }
+      const pool = POOLS[currentSize];
+      const skill = sample(pool.skills);
+      const weapon = sample(pool.weapons);
+      const items = sampleN(pool.items,3);
+      currentPick = {skill,weapon,items};
+      skillResult.textContent = skill;
+      weaponResult.textContent = weapon;
+      itemsResult.innerHTML = '';
+      items.forEach(it=>{const li=document.createElement('li');li.className='chip';li.textContent=it;itemsResult.appendChild(li)});
+    }
+
+    // 事件绑定
+    drawSizeBtn.addEventListener('click',()=>{
+      pickSize(sizeSelect.value);
+    });
+
+    drawAllBtn.addEventListener('click',()=>{
+      // 如果选择了具体体型，就用它；否则随机挑选体型再抽
+      const choice = sizeSelect.value !== 'random' ? sizeSelect.value : 'random';
+      pickSize(choice);
+      // pickSize 如果遇到 random 会随机化 currentSize
+      drawFromCurrent();
+    });
+
+    shuffleBtn.addEventListener('click',()=>{
+      // 再次从当前池抽取（不切换体型）
+      drawFromCurrent();
+    });
+
+    copyBtn.addEventListener('click',async ()=>{
+      const sizeLabel = selectedSizeEl.textContent || '—';
+      const skill = currentPick.skill || '—';
+      const weapon = currentPick.weapon || '—';
+      const items = (currentPick.items && currentPick.items.length>0) ? currentPick.items.join(', ') : '—';
+      const text = `体型：${sizeLabel}\n技能：${skill}\n武器：${weapon}\n道具：${items}`;
+      try{
+        await navigator.clipboard.writeText(text);
+        alert('结果已复制到剪贴板');
+      }catch(e){
+        prompt('无法直接写入剪贴板，请手动复制下方结果：', text);
+      }
+    });
+
+    // 初始化：默认不选体型，用户可从下拉或随机抽取
+    pickSize(null);
+
+    // 键盘快捷：空格抽体型，回车直接抽全部
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === ' '){ e.preventDefault(); pickSize(sizeSelect.value); }
+      if(e.key === 'Enter'){ e.preventDefault(); pickSize(sizeSelect.value==='random'? 'random' : sizeSelect.value); drawFromCurrent(); }
+    });
+  </script>
+</body>
+</html>
